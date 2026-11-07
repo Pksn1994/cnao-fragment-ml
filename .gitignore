@@ -1,0 +1,11 @@
+.venv/
+__pycache__/
+*.pyc
+data/
+*.root
+*.csv
+*.parquet
+*.npy
+*.npz
+*.swp
+*~
