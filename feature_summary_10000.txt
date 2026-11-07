@@ -1,0 +1,19 @@
+
+Events inspected: 10000
+selected tracks: 8335
+
+Feature ranges, finite values only
+Feature | N | min | 1% | median | 99% | max | <= 0
+dE1 (raw) | 8335 | 0.65289 | 5.1156 | 53.343 | 62.06 | 144.34 | 0
+dE2 (raw) | 8335 | 0.84887 | 5.0701 | 54.368 | 64.557 | 164.24 | 0
+ToF (stored) | 8335 | 10.909 | 12.92 | 13.119 | 13.604 | 23.508 | 0
+Length (stored) | 8335 | 169.28 | 169.68 | 169.81 | 170.66 | 172.7 | 0
+Theta (stored) | 8335 | 4.644e-05 | 0.00056609 | 0.0052104 | 0.091821 | 0.1729 | 0
+
+Selected candidate charges:
+Z=1: 69
+Z=2: 163
+Z=3: 23
+Z=4: 14
+Z=5: 30
+Z=6: 8036
