@@ -1,0 +1,31 @@
+First Random Forest: validation results
+Inputs: de1_raw, de2_raw, tof_stored, length_stored
+Training tracks: 61163
+Validation tracks: 11315
+Always predicting Z=6: validation accuracy = 0.9593
+
+              precision    recall  f1-score   support
+
+         Z=1     0.9915    1.0000    0.9957       116
+         Z=2     1.0000    0.9956    0.9978       225
+         Z=3     0.8974    1.0000    0.9459        35
+         Z=4     0.9524    0.9524    0.9524        21
+         Z=5     0.9000    1.0000    0.9474        63
+         Z=6     1.0000    0.9990    0.9995     10855
+
+    accuracy                         0.9989     11315
+   macro avg     0.9569    0.9912    0.9731     11315
+weighted avg     0.9989    0.9989    0.9989     11315
+
+Confusion matrix: rows = candidate truth, columns = prediction
+Charge order: [1, 2, 3, 4, 5, 6]
+[[  116     0     0     0     0     0]
+ [    1   224     0     0     0     0]
+ [    0     0    35     0     0     0]
+ [    0     0     1    20     0     0]
+ [    0     0     0     0    63     0]
+ [    0     0     3     1     7 10844]]
+
+Preliminary results using provisional MC labels.
+Recall here describes selected tracks, not total detector efficiency.
+The test set was not loaded.
