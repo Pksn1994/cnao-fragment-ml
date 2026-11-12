@@ -2,98 +2,153 @@
 
 This is an ongoing project where I am learning to use machine learning for nuclear fragment-charge identification.
 
-The project builds on my MSc thesis on carbon-ion fragmentation in the FOOT experiment at the University of Bologna. My thesis used ROOT/C++ to analyse Monte Carlo and experimental CNAO data.
+The project builds on my MSc thesis on carbon-ion fragmentation in the FOOT experiment at the University of Bologna. In my thesis, I used ROOT/C++ to analyse Monte Carlo and experimental CNAO data.
 
 ## Aim
 
 I want to compare machine learning with my existing Bethe–Bloch-based charge reconstruction for Z = 1–6.
 
-The question is whether ML can improve charge identification, and under which conditions. I do not assume that ML will perform better.
+I am interested in whether ML can improve charge identification and where each method has difficulties. The comparison with the physics method has not been completed yet.
 
-## Current progress
+## Work completed
 
 So far, I have:
 
-- Set up a separate Python environment in Ubuntu through WSL.
 - Used PyROOT to inspect the ROOT tree and relevant branches.
-- Checked matching-index bounds in a small MC sample.
-- Inspected the first 10,000 events.
-- Counted candidate charge labels.
-- Plotted energy loss against stored time of flight.
-- Checked the ranges and numerical validity of the proposed inputs.
-
-No ML models have been trained yet.
+- Checked matching indices and measurement ranges.
+- Made an exploratory energy-loss versus time-of-flight plot.
+- Prepared a dataset from the first 100,000 MC events.
+- Split the selected tracks into training, validation and test sets, keeping tracks from the same event together.
+- Trained a first Random Forest model.
+- Saved its validation report and confusion matrix.
 
 ## Data
 
-The ROOT datasets are stored locally and are not included in this repository.
+The ROOT datasets and generated CSV files are stored locally and are not included in this repository.
 
-The current inspection uses the `OuTree` tree in `CNAONOV_25_flat.root`. The original file remains in its existing location.
+The current work uses the `OuTree` tree in `CNAONOV_25_flat.root`. The scripts contain my local input path, which would need to be changed to run them with another authorised copy of the data.
 
-The scripts currently contain my local input path. Anyone with authorised access to a compatible dataset would need to change that path.
+The first 100,000 events produced 83,804 selected tracks:
 
-## Measurements
+| Candidate charge Z | Selected tracks |
+|---|---:|
+| 1 | 950 |
+| 2 | 1,629 |
+| 3 | 252 |
+| 4 | 150 |
+| 5 | 338 |
+| 6 | 80,485 |
+| **Total** | **83,804** |
 
-The initial ML inputs will be:
+Most tracks have candidate charge Z = 6. This imbalance is important when interpreting the results.
 
-- `TWDe1Point`: energy loss in the first TW layer.
-- `TWDe2Point`: energy loss in the second TW layer.
-- `TWTOF`: stored time of flight.
-- `GLBtrackLength`: reconstructed track length.
+## Model inputs
 
-`GLBtrackTheta` will first be used to study performance versus angle. Adding it as an input is planned as a separate comparison.
+The first Random Forest uses four measurements:
 
-MC truth quantities, matching IDs, reconstructed charge and `MC_goodParticle` will not be predictive inputs.
+| CSV column | ROOT branch | Measurement |
+|---|---|---|
+| `de1_raw` | `TWDe1Point` | Energy loss in the first TW layer |
+| `de2_raw` | `TWDe2Point` | Energy loss in the second TW layer |
+| `tof_stored` | `TWTOF` | Stored time of flight |
+| `length_stored` | `GLBtrackLength` | Reconstructed track length |
 
-## Candidate labels and selection
+These values are used as stored. I have not applied a timing offset or an energy-scale correction in this model.
 
-The existing analysis uses:
+`GLBtrackTheta` is also saved so that I can later study performance versus angle. It is not an input to the first model.
 
-    twid = GLBtrackTWid[itr]
-    mcid = GLBtrackMCID[itr]
-    candidate_Z = MC_Charge[mcid]
+MC truth quantities, event identifiers, matching IDs, reconstructed charge and `MC_goodParticle` are not model inputs.
 
-The inspection scripts follow this convention and check vector bounds. The direct-index interpretation of `mcid` still needs independent confirmation from the dataset producer or matching documentation.
+## Candidate labels and track selection
 
-For the exploratory MC plots, I require:
+The scripts follow the matching convention used in my existing analysis:
 
+```python
+twid = GLBtrackTWid[itr]
+mcid = GLBtrackMCID[itr]
+candidate_Z = MC_Charge[mcid]
+```
+
+The direct-index interpretation of `mcid` still needs independent confirmation from the dataset producer or matching documentation. I therefore refer to these as candidate labels.
+
+For dataset preparation, I require:
+
+- Consistent track-vector lengths.
 - Valid MC and TW indices.
 - Candidate charge between 1 and 6.
 - `MC_goodParticle == 1`, following my supervisor's guidance.
 - A TW point used by exactly one reconstructed track in the event.
-- Finite plotted measurements.
+- Finite energy-loss, ToF, track-length and angle values.
 
-The physical definition of `MC_goodParticle` still needs to be documented. This flag applies only to MC data.
-
-The inspection scripts print counts at different selection stages, so their totals can differ.
-
-## First exploratory sample
-
-In the first 10,000 events, the plotting selection gives:
-
-| Candidate charge Z | Selected tracks |
-|---|---:|
-| 1 | 69 |
-| 2 | 163 |
-| 3 | 23 |
-| 4 | 14 |
-| 5 | 30 |
-| 6 | 8,036 |
-| Total | 8,335 |
-
-Carbon dominates this sample. The lighter classes, especially Z = 4, have too few examples for a reliable six-class comparison at this stage.
-
-All five inspected measurements are finite and positive for these 8,335 tracks. This does not establish their physical correctness.
+The physical definition of `MC_goodParticle` still needs to be documented. This flag is used only for selecting MC tracks.
 
 ## Exploratory plot
 
+I first inspected 10,000 events and selected 8,335 tracks for the exploratory plot.
+
 ![Energy loss versus stored ToF](plots/energy_vs_tof_mc_10000.png)
 
-The candidate charges form visible bands in energy loss and ToF. Some unusual values are also present and have been retained for investigation.
+The candidate charges form visible bands. Some unusual values are also present and have been kept for investigation.
 
-This plot is an exploratory check. It does not measure classification accuracy or prove that the matching convention is correct.
+This plot helped me inspect the data before training. It does not confirm the matching convention or the physical units.
 
-## Points still to verify
+## Training, validation and test sets
+
+Tracks are grouped by source file and event entry before splitting. This keeps tracks from the same event in one set.
+
+The split uses random seed 42. The first 10,000 events had already been inspected, so their selected tracks are kept in training and excluded from validation and testing.
+
+| Set | Selected tracks |
+|---|---:|
+| Training | 61,163 |
+| Validation | 11,315 |
+| Test | 11,326 |
+| **Total** | **83,804** |
+
+The test set has been saved but has not been used for model evaluation or model selection.
+
+## First Random Forest
+
+For the first model, I used:
+
+- 100 trees.
+- Maximum tree depth of 12.
+- Minimum of 2 samples per leaf.
+- Balanced class weights.
+- Random seed 42.
+
+I evaluated it on the validation set.
+
+| Validation measure | Result |
+|---|---:|
+| Accuracy | 99.89% |
+| Macro-F1 | 0.9731 |
+| Accuracy from always predicting Z = 6 | 95.93% |
+
+The model made 13 incorrect predictions among 11,315 validation tracks.
+
+### Results by candidate charge
+
+| Candidate charge Z | Precision | Recall | F1-score | Validation tracks |
+|---|---:|---:|---:|---:|
+| 1 | 0.9915 | 1.0000 | 0.9957 | 116 |
+| 2 | 1.0000 | 0.9956 | 0.9978 | 225 |
+| 3 | 0.8974 | 1.0000 | 0.9459 | 35 |
+| 4 | 0.9524 | 0.9524 | 0.9524 | 21 |
+| 5 | 0.9000 | 1.0000 | 0.9474 | 63 |
+| 6 | 1.0000 | 0.9990 | 0.9995 | 10,855 |
+
+![First Random Forest validation confusion matrix](random_forest_validation_confusion.png)
+
+The left panel shows track counts. The right panel shows percentages within each candidate true-charge class.
+
+These are preliminary results using provisional MC labels. The lighter charges have small validation samples, especially Z = 4 with only 21 tracks. A recall of 100% in a small sample does not establish perfect performance.
+
+The recall reported here applies to the selected tracks. It is not the total detector or reconstruction efficiency.
+
+The full output is saved in [validation_report.txt](validation_report.txt).
+
+## Things I still need to check
 
 - The meaning and indexing convention of `GLBtrackMCID`.
 - The physical definition of `MC_goodParticle`.
@@ -101,30 +156,25 @@ This plot is an exploratory check. It does not measure classification accuracy o
 - Timing conventions in MC and experimental data.
 - The origin and reconstruction version of the MC file.
 
-The existing MC analysis subtracts 2.78 ns from stored ToF before charge reconstruction. It also applies a truth-based energy scale.
+I also need to resolve the timing convention before implementing the physics comparison. The analysis versions I have reviewed do not all handle stored ToF in the same way.
 
-The current exploratory plot uses stored ToF without subtraction and raw energy-loss values.
+The high validation scores do not yet show how the model will perform on experimental data or whether it improves on Bethe–Bloch reconstruction.
 
-## Planned comparison
+## Next steps
 
-I plan to begin with logistic regression and random forests.
+My next step is to implement the Bethe–Bloch baseline and compare it with the Random Forest on the same validation tracks.
 
-The physics baseline will use my existing Bethe–Bloch reconstruction and fitted charge windows. Its truth-based energy calibration and peak fits must use training events only.
+For a fair comparison, I plan to:
 
-For evaluation, I plan to:
-
-- Keep related tracks from the same event in the same split.
-- Use file/run and event identifiers where needed.
-- Keep test events separate from calibration and model selection.
-- Apply the same evaluation population to ML and the baseline.
-- Report per-charge precision, recall, macro-F1 and confusion matrices.
+- Fit the baseline energy scale and charge windows using training events only.
+- Include rejected or unclassified baseline tracks in the results.
+- Compare per-charge precision, recall, macro-F1 and confusion matrices.
 - Study performance versus angle.
-- Include baseline rejected or unclassified tracks in the comparison.
-- Distinguish classification recall from total detector/reconstruction efficiency.
+- Keep the test set separate until the model choices are finished.
 
-The first 10,000 inspected events are development data and will be excluded from the final test set.
+I may also try logistic regression as a simpler model.
 
-Experimental data may help study model behaviour and simulation-to-data differences. It cannot establish accuracy without independent charge labels.
+Experimental data could help me study differences between simulation and measurements. Accuracy on experimental data would need independent charge labels.
 
 ## Files
 
@@ -133,32 +183,51 @@ Experimental data may help study model behaviour and simulation-to-data differen
 | `inspect_mc.py` | Checks indices and counts candidate MC labels |
 | `inspect_features.py` | Summarises measurement ranges |
 | `plot_energy_tof.py` | Creates the exploratory scatter plot |
-| `inspection_10000.txt` | Saved MC inspection output |
-| `feature_summary_10000.txt` | Saved feature summary |
-| `plots/` | Exploratory figures |
+| `prepare_dataset.py` | Saves selected MC tracks to a local CSV file |
+| `split_dataset.py` | Creates event-grouped training, validation and test sets |
+| `train_random_forest.py` | Trains the first model and saves validation results |
+| `plot_confusion_matrix.py` | Plots the model's validation confusion matrix |
+| `inspection_10000.txt` | Saved initial MC inspection output |
+| `feature_summary_10000.txt` | Saved initial feature summary |
+| `validation_report.txt` | First Random Forest validation report |
+| `random_forest_validation_confusion.png` | Validation confusion matrix |
+| `plots/` | Initial exploratory figure |
 
 ## Environment and running
 
-The current setup uses Ubuntu through WSL, ROOT 6.36.000, Python, NumPy and Matplotlib.
+I use Ubuntu through WSL, Python 3.12 and ROOT 6.36.000, with NumPy, Matplotlib, scikit-learn and joblib.
 
 PyROOT must be available to the Ubuntu Python installation before creating the environment.
 
-Create and activate the environment:
+```bash
+python3 -m venv --system-site-packages .venv
+source .venv/bin/activate
+python -m pip install numpy matplotlib scikit-learn joblib
+```
 
-    python3 -m venv --system-site-packages .venv
-    source .venv/bin/activate
-    python -m pip install numpy matplotlib
+After changing the local dataset path if needed, the initial inspection scripts can be run with:
 
-After updating the local dataset path if needed, run:
+```bash
+python inspect_mc.py
+python inspect_features.py
+python plot_energy_tof.py
+```
 
-    python inspect_mc.py
-    python inspect_features.py
-    python plot_energy_tof.py
+The dataset and first model are prepared with:
 
-These scripts currently inspect only the first 10,000 events.
+```bash
+python prepare_dataset.py
+python split_dataset.py
+python train_random_forest.py
+python plot_confusion_matrix.py
+```
+
+The preparation script currently reads up to 100,000 events. The split and training scripts use the locally generated files.
+
+Some scripts stop if their output already exists to avoid replacing previous work. The trained model is saved locally and is not included in this repository.
 
 ## About this project
 
-I am developing this project step by step to learn ML and understand how to compare it fairly with a physics-based method.
+I am developing this project step by step to learn ML and compare it fairly with a physics-based method.
 
 This repository records my progress. It is a personal learning project and does not present official FOOT collaboration results.
