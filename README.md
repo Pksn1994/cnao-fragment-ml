@@ -162,7 +162,7 @@ The high validation scores do not yet show how the model will perform on experim
 
 ## Next steps
 
-My next step is to implement the Bethe–Bloch baseline and compare it with the Random Forest on the same validation tracks.
+My next step is to study where the two methods make mistakes, including performance versus angle and the tracks left unclassified by the baseline.
 
 For a fair comparison, I plan to:
 
@@ -205,7 +205,7 @@ source .venv/bin/activate
 python -m pip install numpy matplotlib scikit-learn joblib
 ```
 
-After changing the local dataset path if needed, the initial inspection scripts can be run with:
+After changing the local dataset path, if needed, the initial inspection scripts can be run with:
 
 ```bash
 python inspect_mc.py
@@ -225,6 +225,35 @@ python plot_confusion_matrix.py
 The preparation script currently reads up to 100,000 events. The split and training scripts use the locally generated files.
 
 Some scripts stop if their output already exists to avoid replacing previous work. The trained model is saved locally and is not included in this repository.
+
+## First comparison with Bethe–Bloch reconstruction
+
+I have now added a first Bethe–Bloch baseline and compared it with the Random Forest on the same 11,315 validation tracks.
+
+The baseline uses a 2.78 ns ToF correction from my existing `MyAnalysis.C`. This remains an assumption to confirm. The energy scale and Gaussian charge peaks are fitted using training data only.
+
+I use charge windows of mean ±4σ. If more than one window accepts a track, I choose the closest fitted mean. Tracks outside all windows remain unclassified.
+
+For this smaller sample, I allowed fits with at least 50 tracks instead of the 1,000 required in `MyChargeComparison`. This makes the baseline an adapted version of my earlier analysis.
+
+| Validation measure | Bethe–Bloch | Random Forest |
+|---|---:|---:|
+| Overall accuracy | 99.16% | 99.89% |
+| Macro-F1 | 0.9772 | 0.9731 |
+| Unclassified tracks | 85 | 0 |
+| Incorrect charge assignments | 10 | 13 |
+
+Unclassified tracks count as failures in the overall accuracy.
+
+The Random Forest has higher overall accuracy, while the baseline has a slightly higher macro-F1. The baseline leaves 85 candidate carbon tracks unclassified. These results do not give a clear winner across all measures.
+
+The lighter-charge validation samples are still small. The label and timing conventions also need confirmation, so I treat this as a preliminary comparison. The test set has not been used.
+
+![Training charge peaks](bethe_bloch_training_peaks.png)
+
+![Validation comparison](method_comparison_validation.png)
+
+The full comparison is saved in [validation_report.txt](validation_report.txt).
 
 ## About this project
 
