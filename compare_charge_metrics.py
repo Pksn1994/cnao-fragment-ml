@@ -1,0 +1,120 @@
+"""Per-charge validation metrics with an event bootstrap.
+Uses existing models and calibration. Does not fit, retrain or open test data.
+"""
+import csv
+import json
+import math
+from pathlib import Path
+
+import joblib
+import numpy as np
+from check_charge_equations import load_python_calculation
+
+
+def main():
+    with open('data/split_100000/validation.csv', newline='') as handle:
+        rows = list(csv.DictReader(handle))
+    if not rows:
+        raise ValueError('Validation file is empty')
+    saved = joblib.load('results/random_forest_v1/model.joblib')
+    features = np.array([[float(r[f]) for f in saved['features']] for r in rows])
+    rf = saved['model'].predict(features).astype(int)
+    truth = np.array([int(r['z_candidate']) for r in rows])
+    settings = load_python_calculation(Path('bethe_bloch_baseline.py'))
+    calibration = json.loads(Path('results/bethe_bloch_v1/calibration.json').read_text())
+    if settings['tof_correction_ns'] != calibration['tof_correction_ns']:
+        raise ValueError('Timing corrections differ')
+    peaks = {int(z): (p['mean'], p['sigma']) for z, p in calibration['peaks'].items()}
+    scale = math.sqrt(calibration['energy_scale'])
+    width = calibration['window_sigma']
+    physics = []
+    for row in rows:
+        charge = settings['calculate_charge'](row)
+        accepted = []
+        if charge is not None:
+            charge *= scale
+            accepted = [z for z in sorted(peaks)
+                        if abs(charge - peaks[z][0]) <= width * peaks[z][1]]
+        physics.append(min(accepted, key=lambda z: abs(charge - peaks[z][0]))
+                       if accepted else 0)
+    physics = np.array(physics)
+
+    event_map = {}
+    event_index = []
+    for row in rows:
+        key = (row['source_file'], int(row['entry']))
+        if key not in event_map:
+            event_map[key] = len(event_map)
+        event_index.append(event_map[key])
+    event_index = np.array(event_index)
+    n_events = len(event_map)
+    # Columns: true count, predicted count, correct count for each method/Z.
+    columns = []
+    labels = []
+    for name, prediction in [('Bethe-Bloch', physics), ('Random Forest', rf)]:
+        for z in range(1, 7):
+            for mask in [truth == z, prediction == z,
+                         (truth == z) & (prediction == z)]:
+                columns.append(np.bincount(event_index, weights=mask.astype(int),
+                                           minlength=n_events).astype(np.int64))
+            labels.append((name, z))
+    counts = np.stack(columns, axis=1)
+    totals = counts.sum(axis=0).reshape(12, 3)
+    point_recall = totals[:, 2] / totals[:, 0]
+    point_purity = np.divide(totals[:, 2], totals[:, 1],
+                             out=np.full(12, np.nan), where=totals[:, 1] > 0)
+    # A single sampled event list is used for both methods in every replicate.
+    n_bootstrap = 1000
+    rng = np.random.default_rng(42)
+    recalls = np.full((n_bootstrap, 12), np.nan)
+    purities = np.full((n_bootstrap, 12), np.nan)
+    print(f'Computing {n_bootstrap} event-bootstrap replicates... ', flush=True)
+    for b in range(n_bootstrap):
+        indices = rng.integers(0, n_events, size=n_events)
+        sample = counts[indices].sum(axis=0).reshape(12, 3)
+        recalls[b] = np.divide(sample[:, 2], sample[:, 0],
+                               out=np.full(12, np.nan), where=sample[:, 0] > 0)
+        purities[b] = np.divide(sample[:, 2], sample[:, 1],
+                                out=np.full(12, np.nan), where=sample[:, 1] > 0)
+    recall_ci = np.nanpercentile(recalls, [2.5, 97.5], axis=0)
+    purity_ci = np.nanpercentile(purities, [2.5, 97.5], axis=0)
+
+    output = Path('results/charge_metrics_validation')
+    output.mkdir(parents=True, exist_ok=True)
+    records = []
+    lines = [f'Validation tracks: {len(rows)}; events: {n_events}',
+             'Approximate 95% percentile intervals from 1000 event-bootstrap replicates, seed 42.',
+             'Recall = correct / candidate true-Z tracks, including unclassified failures.',
+             'Purity = correct / tracks predicted as that Z.',
+             'These are selected-track metrics using provisional MC labels.', '']
+    for i, (name, z) in enumerate(labels):
+        true_n, predicted_n, correct_n = map(int, totals[i])
+        rec_lo, rec_hi = recall_ci[:, i]
+        pur_lo, pur_hi = purity_ci[:, i]
+        records.append(dict(method=name, z=z, true_tracks=true_n,
+                            predicted_tracks=predicted_n, correct_tracks=correct_n,
+                            recall=point_recall[i], recall_low=rec_lo, recall_high=rec_hi,
+                            purity=point_purity[i], purity_low=pur_lo, purity_high=pur_hi,
+                            valid_recall_replicates=int(np.isfinite(recalls[:, i]).sum()),
+                            valid_purity_replicates=int(np.isfinite(purities[:, i]).sum())))
+        lines.append(f'{name}, Z={z}, true={true_n}, predicted={predicted_n}, correct={correct_n}')
+        lines.append(f'  Recall: {100*point_recall[i]:.2f}% (bootstrap interval {100*rec_lo:.2f}-{100*rec_hi:.2f}%)')
+        lines.append(f'  Purity: {100*point_purity[i]:.2f}% (bootstrap interval {100*pur_lo:.2f}-{100*pur_hi:.2f}%)')
+    lines += ['', f'Bethe-Bloch accuracy: {np.mean(physics == truth):.6f}; unclassified: {np.sum(physics == 0)}',
+              f'Random Forest accuracy: {np.mean(rf == truth):.6f}; unclassified: {np.sum(rf == 0)}',
+              '', 'Limit: bootstrap intervals may collapse to 100%-100% when no failures were observed.',
+              'This does NOT establish perfect performance or zero uncertainty, especially for rare charges.',
+              'Intervals describe event sampling within this validation sample, not timing, label or calibration systematics.',
+              'No test data were opened. No model or calibration was fitted.']
+    report = '\n'.join(lines) + '\n'
+    (output / 'report.txt').write_text(report)
+    with (output / 'metrics.csv').open('w', newline='') as handle:
+        writer = csv.DictWriter(handle, fieldnames=list(records[0]))
+        writer.writeheader()
+        writer.writerows(records)
+    print(report)
+    print(f'Results saved in: {output}')
+
+
+if __name__ == '__main__':
+    main()
