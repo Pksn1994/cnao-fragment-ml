@@ -1,0 +1,36 @@
+Validation tracks checked: 11315
+Common ToF correction: 2.78 ns
+Common energy scale: 0.97537473567
+
+MyAnalysis, raw
+  valid_pairs: 11315
+  both_invalid: 0
+  validity_mismatches: 0
+  outside_tolerance: 0
+  max_absolute_difference: 2.6645352591003757e-15
+
+MyAnalysis, calibrated
+  valid_pairs: 11315
+  both_invalid: 0
+  validity_mismatches: 0
+  outside_tolerance: 0
+  max_absolute_difference: 2.6645352591003757e-15
+
+MyChargeComparison, raw
+  valid_pairs: 11315
+  both_invalid: 0
+  validity_mismatches: 0
+  outside_tolerance: 0
+  max_absolute_difference: 2.6645352591003757e-15
+
+MyChargeComparison, calibrated
+  valid_pairs: 11315
+  both_invalid: 0
+  validity_mismatches: 0
+  outside_tolerance: 0
+  max_absolute_difference: 2.6645352591003757e-15
+
+Equation comparison: PASS
+Both C++ functions received the SAME corrected inputs as Python.
+This does not validate original C++ event loops, fits, cuts or labels.
+No fitting or classification was performed. Test data were not opened.
