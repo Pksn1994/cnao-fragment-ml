@@ -1,0 +1,44 @@
+Validation tracks inspected: 11315
+Bethe-Bloch unclassified tracks: 85
+Invalid charge calculations: 0
+Outside all windows: 85
+RF predictions matching candidate labels among rejected tracks: 85/85
+
+Candidate-label counts among rejected tracks:
+  Z=1: candidate=0, RF prediction=0
+  Z=2: candidate=0, RF prediction=0
+  Z=3: candidate=0, RF prediction=0
+  Z=4: candidate=0, RF prediction=0
+  Z=5: candidate=0, RF prediction=0
+  Z=6: candidate=85, RF prediction=85
+
+Ranges among rejected tracks (not a comparison with accepted tracks):
+  de1_raw: min=49.724934, median=59.294537, max=179.926270
+  de2_raw: min=46.556934, median=83.481888, max=141.329315
+  tof_stored: min=12.949010, median=13.125307, max=13.334967
+  length_stored: min=169.610184, median=169.812454, max=169.988892
+  theta_degrees: min=0.020309, median=0.291443, max=2.021212
+  baseline_charge: min=6.589220, median=7.024865, max=8.859147
+
+Below candidate mean - 4 sigma: 0
+Above candidate mean + 4 sigma: 85
+
+First 10 rejected tracks:
+entry | track | candidate Z | RF Z | baseline charge | signed distance from candidate mean (sigma)
+10499 | 0 | 6 | 6 | 6.650331 | 4.450
+13055 | 0 | 6 | 6 | 6.934405 | 6.491
+14221 | 0 | 6 | 6 | 7.404355 | 9.866
+15795 | 0 | 6 | 6 | 6.645383 | 4.415
+19057 | 0 | 6 | 6 | 6.659348 | 4.515
+20130 | 0 | 6 | 6 | 7.833462 | 12.949
+21858 | 0 | 6 | 6 | 7.830713 | 12.929
+23907 | 0 | 6 | 6 | 6.837529 | 5.795
+24176 | 0 | 6 | 6 | 6.810056 | 5.598
+25431 | 0 | 6 | 6 | 8.202934 | 15.603
+
+Distances use fitted sigma, not the uncertainty on a peak mean.
+An RF match to a provisional MC label does not independently validate that label.
+Angles follow the stored-radian convention in the existing C++ code.
+This inspection does not determine the physical cause of rejection.
+The detailed CSV includes local event identifiers and measurements.
+No training, calibration fitting or test-set access was performed.
