@@ -1,5 +1,8 @@
-"""Per-charge validation metrics with an event bootstrap.
-Uses existing models and calibration. Does not fit, retrain or open test data.
+"""Compare recall and purity for each charge on the validation set.
+
+Estimate intervals by sampling whole events, keeping their tracks together.
+Use the saved model and calibration. The test set is not used.
+Requires the revised bethe_bloch_baseline.py.
 """
 import csv
 import json
@@ -8,7 +11,11 @@ from pathlib import Path
 
 import joblib
 import numpy as np
-from check_charge_equations import load_python_calculation
+from bethe_bloch_baseline import (
+    calculate_charge,
+    classify_charge,
+    tof_correction_ns,
+)
 
 
 def main():
@@ -20,25 +27,21 @@ def main():
     features = np.array([[float(r[f]) for f in saved['features']] for r in rows])
     rf = saved['model'].predict(features).astype(int)
     truth = np.array([int(r['z_candidate']) for r in rows])
-    settings = load_python_calculation(Path('bethe_bloch_baseline.py'))
     calibration = json.loads(Path('results/bethe_bloch_v1/calibration.json').read_text())
-    if settings['tof_correction_ns'] != calibration['tof_correction_ns']:
+    if tof_correction_ns != calibration['tof_correction_ns']:
         raise ValueError('Timing corrections differ')
     peaks = {int(z): (p['mean'], p['sigma']) for z, p in calibration['peaks'].items()}
     scale = math.sqrt(calibration['energy_scale'])
     width = calibration['window_sigma']
+    # Use the same calculation and windows as the baseline.
     physics = []
     for row in rows:
-        charge = settings['calculate_charge'](row)
-        accepted = []
-        if charge is not None:
-            charge *= scale
-            accepted = [z for z in sorted(peaks)
-                        if abs(charge - peaks[z][0]) <= width * peaks[z][1]]
-        physics.append(min(accepted, key=lambda z: abs(charge - peaks[z][0]))
-                       if accepted else 0)
+        charge = calculate_charge(row)
+        prediction = classify_charge(charge, peaks, scale, width)
+        physics.append(prediction)
     physics = np.array(physics)
 
+    # Give each event a number so its tracks stay together when sampled.
     event_map = {}
     event_index = []
     for row in rows:
@@ -48,7 +51,7 @@ def main():
         event_index.append(event_map[key])
     event_index = np.array(event_index)
     n_events = len(event_map)
-    # Columns: true count, predicted count, correct count for each method/Z.
+    # For each method and charge, count true, predicted and correct tracks per event.
     columns = []
     labels = []
     for name, prediction in [('Bethe-Bloch', physics), ('Random Forest', rf)]:
@@ -63,7 +66,7 @@ def main():
     point_recall = totals[:, 2] / totals[:, 0]
     point_purity = np.divide(totals[:, 2], totals[:, 1],
                              out=np.full(12, np.nan), where=totals[:, 1] > 0)
-    # A single sampled event list is used for both methods in every replicate.
+    # Sample the same events for both methods in each bootstrap repeat.
     n_bootstrap = 1000
     rng = np.random.default_rng(42)
     recalls = np.full((n_bootstrap, 12), np.nan)
@@ -79,6 +82,7 @@ def main():
     recall_ci = np.nanpercentile(recalls, [2.5, 97.5], axis=0)
     purity_ci = np.nanpercentile(purities, [2.5, 97.5], axis=0)
 
+    # Save the metrics and intervals in the same format as before.
     output = Path('results/charge_metrics_validation')
     output.mkdir(parents=True, exist_ok=True)
     records = []

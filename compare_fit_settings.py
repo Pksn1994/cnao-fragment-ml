@@ -1,7 +1,8 @@
-"""Isolate fitting settings on the current common training/validation population.
-This is not a rerun of the original C++ event loop. Both methods use the
-Python baseline's ToF correction and selections. Test data are never opened.
-Requires check_charge_equations.py beside this file.
+"""Compare the original C++ fitting settings with the adapted baseline.
+
+Use the same selected training and validation tracks for both procedures.
+Both use the baseline's ToF correction. This does not repeat the full C++ analysis.
+Requires check_charge_equations.py and the revised bethe_bloch_baseline.py.
 """
 import csv
 import json
@@ -10,15 +11,15 @@ from pathlib import Path
 
 import ROOT
 from sklearn.metrics import accuracy_score, f1_score
-from check_charge_equations import CPP_SOURCE, load_python_calculation
+from check_charge_equations import CPP_SOURCE
+from bethe_bloch_baseline import calculate_charge, tof_correction_ns
 
 
 def main():
     ROOT.gROOT.SetBatch(True)
     if not ROOT.gInterpreter.Declare(CPP_SOURCE):
         raise RuntimeError("Could not compile extracted C++ functions")
-    settings = load_python_calculation(Path("bethe_bloch_baseline.py"))
-    offset = settings["tof_correction_ns"]
+    offset = tof_correction_ns
     calibration = json.loads(Path("results/bethe_bloch_v1/calibration.json").read_text())
     if offset != calibration["tof_correction_ns"]:
         raise RuntimeError("Timing corrections differ")
@@ -26,6 +27,7 @@ def main():
         training = list(csv.DictReader(handle))
     with open("data/split_100000/validation.csv", newline="") as handle:
         validation = list(csv.DictReader(handle))
+    # Check that no event appears in both sets.
     train_ids = {(r["source_file"], r["entry"]) for r in training}
     validation_ids = {(r["source_file"], r["entry"]) for r in validation}
     if train_ids & validation_ids:
@@ -38,6 +40,7 @@ def main():
             float(row["length_stored"]), scale,
         ))
 
+    # Store the ROOT objects so Python does not delete them early.
     objects = []
 
     def make_histograms(scale, stage):
@@ -59,7 +62,7 @@ def main():
         low, high = max(0.0, z - 0.7), z + 0.7
         function = ROOT.TF1(f"fitcheck_gaussian_{stage}_{z}", "gaus", low, high)
         function.SetParameters(hist.GetMaximum(), float(z), sigma_start)
-        # Same options and initial values as the supplied MyChargeComparison.C.
+        # Use the fit options and starting values from MyChargeComparison.C.
         status = int(hist.Fit(function, "RQ0"))
         objects.append(function)
         if status != 0:
@@ -70,6 +73,7 @@ def main():
             raise RuntimeError(f"Non-finite fit for Z={z}")
         return (mean, sigma), "fit converged"
 
+    # Fit the unscaled training peaks to estimate the energy scale.
     raw = make_histograms(1.0, "raw")
     factors = []
     calibration_notes = []
@@ -86,6 +90,7 @@ def main():
     else:
         scale_note = "Fewer than two usable factors: scale remains 1.0, as in C++."
 
+    # Rebuild the histograms with the new scale, then fit the charge windows.
     calibrated = make_histograms(energy_scale, "calibrated")
     cpp_peaks = {}
     fit_notes = []
@@ -113,12 +118,13 @@ def main():
             return 0
         return min(accepted, key=lambda z: abs(charge - peaks[z][0]))
 
+    # Compare predictions on validation tracks using the two sets of windows.
     truth = [int(r["z_candidate"]) for r in validation]
     original_prediction = [classify(cpp_charge(r, energy_scale), cpp_peaks, 4.0)
                            for r in validation]
     adapted_prediction = []
     for row in validation:
-        charge = settings["calculate_charge"](row)
+        charge = calculate_charge(row)
         charge = -1.0 if charge is None else charge * math.sqrt(calibration["energy_scale"])
         adapted_prediction.append(classify(charge, adapted_peaks, calibration["window_sigma"]))
 

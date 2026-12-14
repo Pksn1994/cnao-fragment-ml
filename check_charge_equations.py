@@ -3,7 +3,7 @@ C++ function bodies are copied unchanged from the supplied source files.
 Only their signatures are renamed so ROOT can compile them independently.
 The Python function and constants are read from the local baseline using AST.
 """
-import ast
+import importlib.util
 import csv
 import json
 import math
@@ -11,37 +11,92 @@ from pathlib import Path
 
 import ROOT
 
-CPP_SOURCE = '#include <cmath>\ndouble CheckMyAnalysisCharge(double dE_mev, double tof_ns, double trackLengthCm)\n{\n  const double c_cm_per_ns = 29.9792458;\n\n  if (tof_ns <= 0.0) return -1.0;\n  if (trackLengthCm <= 0.0) return -1.0;\n\n  const double beta = trackLengthCm / (c_cm_per_ns * tof_ns);\n  if (beta <= 0.0 || beta >= 1.0) return -1.0;\n\n  const double gamma = 1.0 / std::sqrt(1.0 - beta * beta);\n  const double K = 0.307;\n  const double rho = 1.023;\n  const double dx = 0.6;\n  const double Zs_over_As = 0.5417;\n  const double As_over_Zs = 1.0 / Zs_over_As;\n  const double me_c2 = 0.511;\n  const double I = 64.7e-6;\n\n  const double Wmax = 2.0 * me_c2 * beta * beta * gamma * gamma;\n  const double arg = (2.0 * me_c2 * beta * beta * gamma * gamma * Wmax) / (I * I);\n  if (arg <= 0.0) return -1.0;\n\n  const double bracket = 0.5 * std::log(arg) - beta * beta;\n  if (bracket <= 0.0) return -1.0;\n\n  const double dedx = dE_mev / (rho * dx);\n  if (dedx <= 0.0) return -1.0;\n\n  const double inside = dedx * (beta * beta * As_over_Zs / K) * (1.0 / bracket);\n  if (inside <= 0.0) return -1.0;\n\n  return std::sqrt(inside);\n}\n\ndouble CheckComparisonCharge(double dE_mev, double tof_ns, double trackLengthCm, double deScale)\n{\n  const double c_cm_per_ns = 29.9792458;\n\n  if (tof_ns <= 0.0) return -1.0;\n  if (trackLengthCm <= 0.0) return -1.0;\n\n  const double beta = trackLengthCm / (c_cm_per_ns * tof_ns);\n  if (beta <= 0.0 || beta >= 1.0) return -1.0;\n\n  const double gamma = 1.0 / std::sqrt(1.0 - beta * beta);\n\n  const double K = 0.307;\n  const double rho = 1.023;\n  const double dx = 0.6;\n  const double Zs_over_As = 0.5417;\n  const double As_over_Zs = 1.0 / Zs_over_As;\n\n  const double me_c2 = 0.511;\n  const double I = 64.7e-6;\n\n  const double Wmax = 2.0 * me_c2 * beta * beta * gamma * gamma;\n  const double arg = (2.0 * me_c2 * beta * beta * gamma * gamma * Wmax) / (I * I);\n  if (arg <= 0.0) return -1.0;\n\n  const double bracket = 0.5 * std::log(arg) - beta * beta;\n  if (bracket <= 0.0) return -1.0;\n\n  const double dedx = (dE_mev * deScale) / (rho * dx);\n  if (dedx <= 0.0) return -1.0;\n\n  const double inside = dedx * (beta * beta * As_over_Zs / K) * (1.0 / bracket);\n  if (inside <= 0.0) return -1.0;\n\n  return std::sqrt(inside);\n}'
+# These are the C++ function bodies used in the original check.
+CPP_SOURCE = r"""
+#include <cmath>
+double CheckMyAnalysisCharge(double dE_mev, double tof_ns, double trackLengthCm)
+{
+  const double c_cm_per_ns = 29.9792458;
+
+  if (tof_ns <= 0.0) return -1.0;
+  if (trackLengthCm <= 0.0) return -1.0;
+
+  const double beta = trackLengthCm / (c_cm_per_ns * tof_ns);
+  if (beta <= 0.0 || beta >= 1.0) return -1.0;
+
+  const double gamma = 1.0 / std::sqrt(1.0 - beta * beta);
+  const double K = 0.307;
+  const double rho = 1.023;
+  const double dx = 0.6;
+  const double Zs_over_As = 0.5417;
+  const double As_over_Zs = 1.0 / Zs_over_As;
+  const double me_c2 = 0.511;
+  const double I = 64.7e-6;
+
+  const double Wmax = 2.0 * me_c2 * beta * beta * gamma * gamma;
+  const double arg = (2.0 * me_c2 * beta * beta * gamma * gamma * Wmax) / (I * I);
+  if (arg <= 0.0) return -1.0;
+
+  const double bracket = 0.5 * std::log(arg) - beta * beta;
+  if (bracket <= 0.0) return -1.0;
+
+  const double dedx = dE_mev / (rho * dx);
+  if (dedx <= 0.0) return -1.0;
+
+  const double inside = dedx * (beta * beta * As_over_Zs / K) * (1.0 / bracket);
+  if (inside <= 0.0) return -1.0;
+
+  return std::sqrt(inside);
+}
+
+double CheckComparisonCharge(double dE_mev, double tof_ns, double trackLengthCm, double deScale)
+{
+  const double c_cm_per_ns = 29.9792458;
+
+  if (tof_ns <= 0.0) return -1.0;
+  if (trackLengthCm <= 0.0) return -1.0;
+
+  const double beta = trackLengthCm / (c_cm_per_ns * tof_ns);
+  if (beta <= 0.0 || beta >= 1.0) return -1.0;
+
+  const double gamma = 1.0 / std::sqrt(1.0 - beta * beta);
+
+  const double K = 0.307;
+  const double rho = 1.023;
+  const double dx = 0.6;
+  const double Zs_over_As = 0.5417;
+  const double As_over_Zs = 1.0 / Zs_over_As;
+
+  const double me_c2 = 0.511;
+  const double I = 64.7e-6;
+
+  const double Wmax = 2.0 * me_c2 * beta * beta * gamma * gamma;
+  const double arg = (2.0 * me_c2 * beta * beta * gamma * gamma * Wmax) / (I * I);
+  if (arg <= 0.0) return -1.0;
+
+  const double bracket = 0.5 * std::log(arg) - beta * beta;
+  if (bracket <= 0.0) return -1.0;
+
+  const double dedx = (dE_mev * deScale) / (rho * dx);
+  if (dedx <= 0.0) return -1.0;
+
+  const double inside = dedx * (beta * beta * As_over_Zs / K) * (1.0 / bracket);
+  if (inside <= 0.0) return -1.0;
+
+  return std::sqrt(inside);
+}
+"""
 
 
 def load_python_calculation(path):
-    # Select only constants and calculate_charge. Do not execute baseline analysis.
-    source = ast.parse(path.read_text())
-    constants = {
-        "tof_correction_ns", "c_cm_per_ns", "K", "rho", "thickness_cm",
-        "material_z_over_a", "electron_mass_mev", "excitation_energy_mev",
-    }
-    selected = []
-    found = set()
-    for node in source.body:
-        if isinstance(node, ast.Assign) and len(node.targets) == 1:
-            target = node.targets[0]
-            if isinstance(target, ast.Name) and target.id in constants:
-                # Constants must be numeric literals, not arbitrary expressions.
-                value = ast.literal_eval(node.value)
-                if not isinstance(value, (int, float)):
-                    raise ValueError(f"Expected a numeric constant: {target.id}")
-                selected.append(node)
-                found.add(target.id)
-        elif isinstance(node, ast.FunctionDef) and node.name == "calculate_charge":
-            selected.append(node)
-            found.add("calculate_charge")
-    if found != constants | {"calculate_charge"}:
-        raise ValueError("Could not find all expected constants and function")
-    namespace = {"math": math}
-    module = ast.Module(body=selected, type_ignores=[])
-    exec(compile(module, str(path), "exec"), namespace)
-    return namespace
+    # The revised baseline only runs its analysis when called from the terminal.
+    spec = importlib.util.spec_from_file_location("charge_baseline", path)
+    if spec is None or spec.loader is None:
+        raise ImportError(f"Cannot load the baseline from {path}")
+
+    baseline = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(baseline)
+    return vars(baseline)
 
 
 def valid(value):

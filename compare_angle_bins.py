@@ -1,6 +1,7 @@
-"""Exploratory selected-track recall and purity in two reconstructed-angle bins.
-Uses existing baseline and RF predictions. No fitting or test-set access.
-Requires check_charge_equations.py in the same project folder.
+"""Compare recall and purity below 2 degrees and at larger angles.
+
+Use the saved Random Forest and baseline calibration on validation tracks.
+Requires the revised bethe_bloch_baseline.py. The test set is not used.
 """
 import csv
 import json
@@ -12,10 +13,15 @@ import numpy as np
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
-from check_charge_equations import load_python_calculation
+from bethe_bloch_baseline import (
+    calculate_charge,
+    classify_charge,
+    tof_correction_ns,
+)
 
 
 def main():
+    # Read the validation tracks and load the saved model.
     with open('data/split_100000/validation.csv', newline='') as handle:
         rows = list(csv.DictReader(handle))
     if not rows:
@@ -24,26 +30,21 @@ def main():
     features = np.array([[float(r[f]) for f in saved['features']] for r in rows])
     rf = saved['model'].predict(features).astype(int)
     truth = np.array([int(r['z_candidate']) for r in rows])
-    settings = load_python_calculation(Path('bethe_bloch_baseline.py'))
     calibration = json.loads(Path('results/bethe_bloch_v1/calibration.json').read_text())
-    if settings['tof_correction_ns'] != calibration['tof_correction_ns']:
+    if tof_correction_ns != calibration['tof_correction_ns']:
         raise ValueError('Timing corrections differ')
     peaks = {int(z): (p['mean'], p['sigma']) for z, p in calibration['peaks'].items()}
     scale = math.sqrt(calibration['energy_scale'])
     width = calibration['window_sigma']
+    # Use the same charge calculation and windows as the baseline.
     physics = []
     for row in rows:
-        charge = settings['calculate_charge'](row)
-        accepted = []
-        if charge is not None:
-            charge *= scale
-            accepted = [z for z in sorted(peaks)
-                        if abs(charge - peaks[z][0]) <= width * peaks[z][1]]
-        physics.append(min(accepted, key=lambda z: abs(charge - peaks[z][0]))
-                       if accepted else 0)
+        charge = calculate_charge(row)
+        prediction = classify_charge(charge, peaks, scale, width)
+        physics.append(prediction)
     physics = np.array(physics)
 
-
+    # Follow the angle conversion used in the C++ analysis.
     angles = np.degrees([float(row["theta_stored"]) for row in rows])
     if not np.all(np.isfinite(angles)) or np.any(angles < 0):
         raise ValueError("Angles must be finite and nonnegative")
@@ -57,6 +58,7 @@ def main():
              "Point estimates and counts only. Uncertainty intervals are not shown.",
              "Small denominators cannot establish reliable performance.", ""]
     methods = [("Bethe-Bloch", physics), ("Random Forest", rf)]
+    # Count correct, true and predicted tracks in each angle bin.
     for bin_name, mask in masks:
         lines.append(bin_name)
         for name, prediction in methods:
@@ -80,6 +82,7 @@ def main():
         writer = csv.DictWriter(handle, fieldnames=list(records[0]))
         writer.writeheader()
         writer.writerows(records)
+    # Plot the percentages and show the counts beside each point.
     fig, axes = plt.subplots(2, 2, figsize=(15, 10), sharey=True)
     colors = ["#2166ac", "#b35806"]
     for row_index, (bin_name, _) in enumerate(masks):
@@ -95,7 +98,7 @@ def main():
                     denominator = record["true_tracks"] if metric == "recall" else record["predicted_tracks"]
                     label = f"{record['correct_tracks']}/{denominator}" if denominator else "N/A"
                     y = value if np.isfinite(value) else 0
-                    # Separate the two methods' count labels when estimates coincide.
+                    # Move the labels apart so they do not overlap.
                     ax.annotate(label, (xpos, y), xytext=(0, 9 if method_index == 0 else -16),
                                 textcoords="offset points", ha="center", fontsize=8,
                                 color=colors[method_index])
