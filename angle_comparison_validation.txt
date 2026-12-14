@@ -1,0 +1,36 @@
+Exploratory validation comparison versus reconstructed angle
+Stored theta treated as radians, following MyAnalysis.C.
+Recall includes unclassified tracks in its true-charge denominator.
+Purity uses predicted-charge tracks in the SAME reconstructed-angle bin.
+Point estimates and counts only. Uncertainty intervals are not shown.
+Small denominators cannot establish reliable performance.
+
+Below 2 degrees
+  Bethe-Bloch, Z=1: recall 13/13 (100.00%); purity 13/13 (100.00%)
+  Bethe-Bloch, Z=2: recall 30/30 (100.00%); purity 30/30 (100.00%)
+  Bethe-Bloch, Z=3: recall 11/11 (100.00%); purity 11/11 (100.00%)
+  Bethe-Bloch, Z=4: recall 10/10 (100.00%); purity 10/14 (71.43%)
+  Bethe-Bloch, Z=5: recall 49/49 (100.00%); purity 49/55 (89.09%)
+  Bethe-Bloch, Z=6: recall 10601/10695 (99.12%); purity 10601/10601 (100.00%)
+  Random Forest, Z=1: recall 13/13 (100.00%); purity 13/13 (100.00%)
+  Random Forest, Z=2: recall 30/30 (100.00%); purity 30/30 (100.00%)
+  Random Forest, Z=3: recall 11/11 (100.00%); purity 11/15 (73.33%)
+  Random Forest, Z=4: recall 9/10 (90.00%); purity 9/10 (90.00%)
+  Random Forest, Z=5: recall 49/49 (100.00%); purity 49/56 (87.50%)
+  Random Forest, Z=6: recall 10684/10695 (99.90%); purity 10684/10684 (100.00%)
+
+2 degrees or above
+  Bethe-Bloch, Z=1: recall 103/103 (100.00%); purity 103/103 (100.00%)
+  Bethe-Bloch, Z=2: recall 195/195 (100.00%); purity 195/195 (100.00%)
+  Bethe-Bloch, Z=3: recall 24/24 (100.00%); purity 24/24 (100.00%)
+  Bethe-Bloch, Z=4: recall 11/11 (100.00%); purity 11/11 (100.00%)
+  Bethe-Bloch, Z=5: recall 14/14 (100.00%); purity 14/14 (100.00%)
+  Bethe-Bloch, Z=6: recall 159/160 (99.38%); purity 159/159 (100.00%)
+  Random Forest, Z=1: recall 103/103 (100.00%); purity 103/104 (99.04%)
+  Random Forest, Z=2: recall 194/195 (99.49%); purity 194/194 (100.00%)
+  Random Forest, Z=3: recall 24/24 (100.00%); purity 24/24 (100.00%)
+  Random Forest, Z=4: recall 11/11 (100.00%); purity 11/11 (100.00%)
+  Random Forest, Z=5: recall 14/14 (100.00%); purity 14/14 (100.00%)
+  Random Forest, Z=6: recall 160/160 (100.00%); purity 160/160 (100.00%)
+
+No test data were opened. No model or calibration was fitted.

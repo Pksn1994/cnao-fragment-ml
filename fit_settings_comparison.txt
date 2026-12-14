@@ -1,0 +1,43 @@
+Fitting-settings comparison on common selected tracks
+Training tracks: 61163
+Validation tracks: 11315
+Common ToF correction: 2.78 ns
+Original C++ fitting settings: 400 bins from 0 to 10, minimum 1000 entries, RQ0.
+Fit ranges Z +/- 0.7. Calibration seed sigma 0.25, window seed sigma 0.2.
+Histograms rebuilt and refitted after calibration. Windows mean +/- 4 sigma.
+
+Calibration fits:
+Z=1: skipped: fewer than 1000 entries
+Z=2: fit converged
+Z=3: skipped: fewer than 1000 entries
+Z=4: skipped: fewer than 1000 entries
+Z=5: skipped: fewer than 1000 entries
+Z=6: fit converged
+Number of usable calibration factors: 2
+Calibration applied using upper-middle scale factor.
+Original-settings energy scale: 0.97637233188
+Adapted-baseline energy scale: 0.97537473567
+
+Original-settings windows:
+Z=1: no window (skipped: fewer than 1000 entries)
+Z=2: mean=1.999889, sigma=0.070301
+Z=3: no window (skipped: fewer than 1000 entries)
+Z=4: no window (skipped: fewer than 1000 entries)
+Z=5: no window (skipped: fewer than 1000 entries)
+Z=6: mean=6.033302, sigma=0.137655
+
+Original C++ fitting settings
+Accuracy: 0.970835
+Macro-F1 Z=1-6: 0.332601
+Unclassified: 330
+
+Existing adapted Python baseline
+Accuracy: 0.991604
+Macro-F1 Z=1-6: 0.977199
+Unclassified: 85
+
+This isolates fitting settings on the SAME selected tracks and corrected ToF.
+It does not reproduce the original C++ event selection or timing inputs.
+Missing charge windows are part of the original minimum-statistics rule.
+Do not interpret this as a general ranking of physics versus ML.
+No test data were opened.
