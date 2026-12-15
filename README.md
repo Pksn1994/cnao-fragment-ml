@@ -235,6 +235,18 @@ The inspection scripts read up to 10,000 events. Dataset preparation reads up to
 
 The check and plotting scripts use the saved local outputs. Several import calculation functions from `bethe_bloch_baseline.py`, which runs its analysis only when called directly. `compare_fit_settings.py` also needs the extracted C++ functions in `check_charge_equations.py`. The angle-interval plot reads the counts saved by `compare_angle_bins.py`.
 
+## Conclusion from the first 100,000 events
+
+This first study gave me a working comparison between Random Forest and an adapted Bethe–Bloch baseline. On the same 11,315 selected validation tracks, Random Forest had higher accuracy, 99.89% compared with 99.16%. The baseline had slightly higher macro-F1, 0.9772 compared with 0.9731. These results do not give one overall winner.
+
+The baseline left 85 candidate carbon tracks unclassified because their calculated charges were above its fitted window. Random Forest assigned all 85 to Z = 6, matching their candidate MC labels. Many of these tracks had large or unequal energy losses in the two layers. I have not yet established the physical cause of these values.
+
+The charge-equation check helped confirm that the Python and extracted C++ functions give the same estimates when they receive identical inputs. The fitting-settings check also showed why the current baseline must be described as an adaptation of the earlier analysis.
+
+The lighter-charge validation samples are still small, especially after dividing them by angle. A measured recall of 100% in these samples does not establish perfect performance. The next step is to extend the sample to one million events and check whether the main findings remain consistent, using the same initial cuts and model settings and preserving the existing test holdout.
+
+These conclusions apply to the selected MC validation tracks. Matching, units and timing assumptions still need confirmation. The test set remains unused.
+
 ## What remains
 
 I use MC_goodParticle == 1 following my supervisor’s guidance, as in my previous MC analysis. I still need to document its physical definition and check the MC matching, measurement units, timing conventions and reconstruction version of the file.
