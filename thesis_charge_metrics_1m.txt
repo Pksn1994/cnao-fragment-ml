@@ -1,0 +1,50 @@
+Validation tracks: 124487; events: 122896
+Approximate 95% percentile intervals from 1000 event-bootstrap replicates, seed 42.
+Recall = correct / candidate true-Z tracks, including unclassified failures.
+Purity = correct / tracks predicted as that Z.
+These are selected-track metrics using provisional MC labels.
+
+Thesis-settings Bethe-Bloch, Z=1, true=1328, predicted=1290, correct=1288
+  Recall: 96.99% (bootstrap interval 95.97-97.89%)
+  Purity: 99.84% (bootstrap interval 99.61-100.00%)
+Thesis-settings Bethe-Bloch, Z=2, true=2355, predicted=2350, correct=2338
+  Recall: 99.28% (bootstrap interval 98.91-99.58%)
+  Purity: 99.49% (bootstrap interval 99.19-99.75%)
+Thesis-settings Bethe-Bloch, Z=3, true=354, predicted=367, correct=354
+  Recall: 100.00% (bootstrap interval 100.00-100.00%)
+  Purity: 96.46% (bootstrap interval 94.31-98.17%)
+Thesis-settings Bethe-Bloch, Z=4, true=214, predicted=275, correct=214
+  Recall: 100.00% (bootstrap interval 100.00-100.00%)
+  Purity: 77.82% (bootstrap interval 72.35-82.26%)
+Thesis-settings Bethe-Bloch, Z=5, true=455, predicted=514, correct=454
+  Recall: 99.78% (bootstrap interval 99.31-100.00%)
+  Purity: 88.33% (bootstrap interval 85.62-90.82%)
+Thesis-settings Bethe-Bloch, Z=6, true=119781, predicted=118747, correct=118746
+  Recall: 99.14% (bootstrap interval 99.08-99.19%)
+  Purity: 100.00% (bootstrap interval 100.00-100.00%)
+Random Forest, Z=1, true=1328, predicted=1319, correct=1316
+  Recall: 99.10% (bootstrap interval 98.57-99.56%)
+  Purity: 99.77% (bootstrap interval 99.47-100.00%)
+Random Forest, Z=2, true=2355, predicted=2353, correct=2340
+  Recall: 99.36% (bootstrap interval 99.02-99.66%)
+  Purity: 99.45% (bootstrap interval 99.12-99.73%)
+Random Forest, Z=3, true=354, predicted=369, correct=354
+  Recall: 100.00% (bootstrap interval 100.00-100.00%)
+  Purity: 95.93% (bootstrap interval 93.70-97.87%)
+Random Forest, Z=4, true=214, predicted=256, correct=214
+  Recall: 100.00% (bootstrap interval 100.00-100.00%)
+  Purity: 83.59% (bootstrap interval 78.70-87.73%)
+Random Forest, Z=5, true=455, predicted=514, correct=453
+  Recall: 99.56% (bootstrap interval 98.85-100.00%)
+  Purity: 88.13% (bootstrap interval 85.37-90.76%)
+Random Forest, Z=6, true=119781, predicted=119676, correct=119673
+  Recall: 99.91% (bootstrap interval 99.89-99.92%)
+  Purity: 100.00% (bootstrap interval 99.99-100.00%)
+
+Thesis-settings Bethe-Bloch accuracy: 0.991220; unclassified: 944
+Random Forest accuracy: 0.998899; unclassified: 0
+
+Limit: bootstrap intervals may collapse to 100%-100% when no failures were observed.
+This does NOT establish perfect performance or zero uncertainty, especially for rare charges.
+Intervals describe event sampling within this validation sample, not timing, label or calibration systematics.
+No test data were opened. No model or calibration was fitted.
