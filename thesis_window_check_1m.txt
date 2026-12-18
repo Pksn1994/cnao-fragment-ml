@@ -1,0 +1,51 @@
+Selected validation tracks: 124487
+The original thesis window is +/- 4 sigma.
+Calibration, assignment order and Random Forest model are fixed.
+
+Random Forest
+Accuracy: 0.998899
+Macro-F1: 0.968800
+Unclassified: 0
+Z | Correct | Candidate tracks | Predicted tracks | Recall | Purity
+1 | 1316 | 1328 | 1319 | 99.10% | 99.77%
+2 | 2340 | 2355 | 2353 | 99.36% | 99.45%
+3 | 354 | 354 | 369 | 100.00% | 95.93%
+4 | 214 | 214 | 256 | 100.00% | 83.59%
+5 | 453 | 455 | 514 | 99.56% | 88.13%
+6 | 119673 | 119781 | 119676 | 99.91% | 100.00%
+
+Bethe-Bloch, +/- 3 sigma
+Accuracy: 0.987260
+Macro-F1: 0.961060
+Unclassified: 1451
+Z | Correct | Candidate tracks | Predicted tracks | Recall | Purity
+1 | 1260 | 1328 | 1261 | 94.88% | 99.92%
+2 | 2323 | 2355 | 2335 | 98.64% | 99.49%
+3 | 353 | 354 | 361 | 99.72% | 97.78%
+4 | 214 | 214 | 271 | 100.00% | 78.97%
+5 | 452 | 455 | 508 | 99.34% | 88.98%
+6 | 118299 | 119781 | 118300 | 98.76% | 100.00%
+
+Bethe-Bloch, +/- 4 sigma
+Accuracy: 0.991220
+Macro-F1: 0.961287
+Unclassified: 944
+Z | Correct | Candidate tracks | Predicted tracks | Recall | Purity
+1 | 1288 | 1328 | 1290 | 96.99% | 99.84%
+2 | 2338 | 2355 | 2350 | 99.28% | 99.49%
+3 | 354 | 354 | 367 | 100.00% | 96.46%
+4 | 214 | 214 | 275 | 100.00% | 77.82%
+5 | 454 | 455 | 514 | 99.78% | 88.33%
+6 | 118746 | 119781 | 118747 | 99.14% | 100.00%
+
+Bethe-Bloch, +/- 5 sigma
+Accuracy: 0.992088
+Macro-F1: 0.950167
+Unclassified: 758
+Z | Correct | Candidate tracks | Predicted tracks | Recall | Purity
+1 | 1307 | 1328 | 1309 | 98.42% | 99.85%
+2 | 2339 | 2355 | 2351 | 99.32% | 99.49%
+3 | 354 | 354 | 369 | 100.00% | 95.93%
+4 | 214 | 214 | 279 | 100.00% | 76.70%
+5 | 454 | 455 | 586 | 99.78% | 77.47%
+6 | 118834 | 119781 | 118835 | 99.21% | 100.00%
