@@ -8,7 +8,7 @@ I want to see how the Random Forest compares with the Bethe–Bloch method I use
 
 The main comparison now follows the charge equation, Gaussian fitting settings and charge-window assignment in my supplied `MyAnalysis.C` code. I also keep an adapted Python baseline as a supporting check. Both are evaluated against the same Random Forest on the same selected validation tracks.
 
-The current sample covers the first one million MC events. These are validation results. The reserved test set has not been evaluated.
+The current sample covers the first one million MC events. I used validation to check the charge-window settings and evaluated the fixed methods on the reserved test set.
 
 ## Data and selection
 
@@ -73,7 +73,7 @@ Tracks are grouped by source file and event entry. The split uses seed 42. The f
 
 When extending the sample, all 82,659 existing event assignments were preserved. New events with selected tracks were shuffled using seed 42 and assigned in 70/15/15 proportions. Related tracks remain together, and old test events remain reserved for testing.
 
-The test set has not been used for evaluation or model selection.
+I kept the test set separate during training and validation and used it for the final comparison.
 
 ## First exploratory plot
 
@@ -219,7 +219,7 @@ All 11,315 validation tracks agreed within the chosen tolerance, before and afte
 
 The two C++ files use different rules for overlapping windows. No validation track entered multiple windows with the current saved calibration, so the rules gave the same predictions in this check.
 
-I also applied the original C++ fitting settings to the current common training sample. Only Z = 2 and Z = 6 met the 1,000-entry requirement. Four classes therefore had no fitted windows. That diagnostic run gave 97.08% accuracy, macro-F1 0.3326, and 330 unclassified tracks. It does not reproduce the thesis results or show that one programming language is better.
+I also applied the original C++ fitting settings to the current common training sample. Only Z = 2 and Z = 6 met the 1,000-entry requirement. Four classes therefore had no fitted windows. That diagnostic run gave 97.08% accuracy, macro-F1 0.3326 and 330 unclassified tracks. It does not reproduce the thesis results or show that one programming language is better.
 
 Saved checks:
 
@@ -304,6 +304,8 @@ Initial inspection summaries are saved in `inspection_10000.txt` and `feature_su
 | `compare_charge_metrics_thesis_1m.py` | Main per-charge metrics and event-bootstrap intervals |
 | `inspect_unclassified_tracks_thesis_1m.py` | Inspect the 944 baseline rejections |
 | `plot_carbon_rejections_thesis_1m.py` | Plot candidate carbon tracks and baseline assignments |
+| `compare_thesis_windows_1m.py` | Compare three window widths on validation data |
+| `evaluate_thesis_test_1m.py` | Evaluate the two fixed methods on the reserved test set |
 
 ## Environment and running
 
@@ -342,19 +344,52 @@ python inspect_unclassified_tracks_thesis_1m.py
 python plot_carbon_rejections_thesis_1m.py
 ```
 
-These commands require the existing 1M splits and saved RF model. Preparation and fitting stop if their output already exists. Do not rerun them just to edit comments or update this README. The report, inspection, and plotting scripts use saved results without retraining. The test set remains unused.
+These commands require the existing 1M splits and saved RF model. Preparation and fitting stop if their output already exists. Do not rerun them just to edit comments or update this README. The report, inspection and plotting scripts use saved results without retraining.
 
-## Current conclusion and remaining work
+## Charge-window check on validation data
 
-On the 1M selected validation sample, RF has higher accuracy and macro-F1 than my thesis-settings baseline. Much of the accuracy difference comes from tracks outside the baseline windows, especially candidate carbon tracks. The baseline retains slightly higher Z = 5 recall and Z = 3 and Z = 5 purity. Neither method removes the contamination of rarer-charge predictions by carbon tracks.
+I kept the calibration and Random Forest fixed and compared three choices for the Bethe–Bloch windows on the same validation tracks.
 
-The windows are a choice in my analysis. Before concluding, I want to compare mean ±3σ, ±4σ and ±5σ using the saved calibration. The original ±4σ choice remains the reference. This check will show how acceptance and contamination change with window width, without refitting the peaks or retraining RF.
+| Method | Accuracy | Macro-F1 | Unclassified tracks |
+|---|---:|---:|---:|
+| Bethe–Bloch ±3σ | 98.73% | 0.9611 | 1,451 |
+| Bethe–Bloch ±4σ | 99.12% | 0.9613 | 944 |
+| Bethe–Bloch ±5σ | 99.21% | 0.9502 | 758 |
+| Random Forest | 99.89% | 0.9688 | 0 |
+
+Widening the window from ±4σ to ±5σ reduced the number of unclassified tracks from 944 to 758. Z = 5 purity dropped from 88.33% to 77.47%. I kept ±4σ as the reference because it was the window I used in my thesis. [Window-width report](thesis_window_check_1m.txt)
+
+## Reserved test results
+
+I evaluated the saved ±4σ baseline and Random Forest on the same 124,613 selected tracks from 122,897 reserved events. The test script checks for overlap with the training and validation events.
+
+| Measure | Thesis-settings Bethe–Bloch | Random Forest |
+|---|---:|---:|
+| Accuracy | 99.10% | 99.90% |
+| Macro-F1 | 0.9709 | 0.9740 |
+| Unclassified tracks | 988 | 0 |
+| Z = 4 recall | 100.00% | 99.54% |
+| Z = 4 purity | 85.83% | 89.30% |
+| Z = 6 recall | 99.11% | 99.92% |
+
+Random Forest matched the candidate Monte Carlo charge for 983 of the 988 tracks outside the Bethe–Bloch windows. For Z = 4, it correctly identified 217 of 218 tracks, compared with 218 of 218 for Bethe–Bloch. Its Z = 4 predictions had fewer tracks from other charges, which gave it higher purity. [Reserved test report](thesis_test_report_1m.txt)
+
+The two scripts use the saved calibration and model:
+
+```bash
+python compare_thesis_windows_1m.py
+python evaluate_thesis_test_1m.py
+```
+
+## Conclusion and remaining work
+
+On the reserved Monte Carlo sample, Random Forest had higher accuracy and macro-F1. Much of the gain came from tracks outside the fitted Bethe–Bloch windows. I found that widening the baseline windows accepted more tracks on validation data, but it also lowered purity for some lighter charges.
 
 The thesis-settings angle comparison also remains to be done. The existing 1M angle figures belong to the adapted-baseline comparison and should not be presented as thesis-settings results.
 
-I use `MC_goodParticle == 1` following my supervisor's guidance and the selection described in my thesis. The supplied C++ source confirms the 2.78 ns subtraction and direct MC-index convention used here. I still need to check the branch units, timing convention, and reconstruction version against the documentation for this file.
+I use `MC_goodParticle == 1` following my supervisor's guidance and the selection described in my thesis. The supplied C++ source confirms the 2.78 ns subtraction and direct MC-index convention used here. I still need to check the branch units, timing convention and reconstruction version against the documentation for this file.
 
-Once the analysis choices are settled, I will evaluate both methods on the reserved test set. Until then, the reported results remain validation results. Experimental data are a possible later extension. Yields, cross sections and total reconstruction efficiency have not been evaluated in this ML project.
+Experimental data are a possible later extension. Yields, cross sections and total reconstruction efficiency have not been evaluated in this ML project.
 
 ## About this project
 
